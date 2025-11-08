@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>História da Segurança do Trabalho — App de Linha do Tempo</title>
+<meta name="description" content="Aplicativo responsivo em página única que conta a história da Segurança do Trabalho com timeline interativa, marcos globais e brasileiros, glossário, busca e referências." />
+<style>
+  :root{
+    --bg: #0b1220;          /* azul bem escuro para combinar com temas corporativos */
+    --card: #121a2b;
+    --muted: #9bb1d6;
+    --text: #e9eefc;
+    --accent: #f66f1f;      /* laranja */
+    --accent-2:#1c7ed6;     /* azul destaque */
+    --ok:#2fb344; --warn:#f59f00; --bad:#d6336c;
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(0,0,0,.25);
+  }
+  @media (prefers-color-scheme: light){
+    :root{
+      --bg: #f6f8ff;
+      --card: #ffffff;
+      --muted:#4d5b81;
+      --text:#102042;
+      --accent:#f66f1f;
+      --accent-2:#195cab;
+      --shadow: 0 8px 24px rgba(17,38,83,.12);
+    }
+  }
+  [data-theme="light"]{
+    --bg: #f6f8ff; --card:#fff; --muted:#4d5b81; --text:#102042; --shadow:0 8px 24px rgba(17,38,83,.12);
+  }
+  [data-theme="dark"]{
+    --bg:#0b1220; --card:#121a2b; --muted:#9bb1d6; --text:#e9eefc; --shadow:0 6px 24px rgba(0,0,0,.25);
+  }
+  html,body{height:100%}
+  body{
+    margin:0; font: 16px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji","Segoe UI Emoji";
+    background:linear-gradient(180deg, var(--bg), color-mix(in oklab, var(--bg), #000 4%));
+    color:var(--text);
+  }
+  .container{max-width:1100px; margin-inline:auto; padding:24px}
+  header{
+    position:sticky; top:0; z-index:10; backdrop-filter: blur(10px);
+    background: color-mix(in oklab, var(--bg), #000 10% / 30%);
+    border-bottom: 1px solid color-mix(in oklab, var(--muted), transparent 70%);
+  }
+  .topbar{display:flex; gap:16px; align-items:center; justify-content:space-between; padding:12px 24px}
+  .brand{display:flex; gap:12px; align-items:center; text-decoration:none; color:var(--text)}
+  .logo{
+    width:36px; height:36px; border-radius:50%;
+    background: conic-gradient(from 210deg, var(--accent), var(--accent-2));
+    box-shadow: inset 0 0 0 4px color-mix(in oklab, #fff, transparent 85%), 0 6px 18px rgba(0,0,0,.25);
+  }
+  .app-title{font-weight:800; letter-spacing:.3px}
+  .controls{display:flex; gap:8px; align-items:center; flex-wrap:wrap; justify-content:flex-end}
+  .search{
+    display:flex; align-items:center; gap:8px; background:var(--card); padding:8px 12px; border-radius:999px; box-shadow:var(--shadow); border:1px solid color-mix(in oklab, var(--muted), transparent 70%);
+  }
+  .search input{border:0; outline:0; background:transparent; min-width:220px; color:var(--text)}
+  .btn{
+    border:1px solid color-mix(in oklab, var(--muted), transparent 60%);
+    background:var(--card); color:var(--text); padding:8px 12px; border-radius:999px; cursor:pointer; box-shadow:var(--shadow);
+  }
+  .btn:hover{transform: translateY(-1px)}
+  .btn:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+  .hero{
+    display:grid; gap:18px; grid-template-columns: 1fr; margin: 18px auto 8px;
+  }
+  .hero-card{
+    background: linear-gradient(180deg, color-mix(in oklab, var(--card), #fff 4%), color-mix(in oklab, var(--card), #000 4%));
+    border:1px solid color-mix(in oklab, var(--muted), transparent 70%);
+    padding:22px; border-radius: var(--radius); box-shadow: var(--shadow);
+  }
+  .hero h1{margin:0 0 6px; font-size: clamp(1.6rem, 2.4vw + .6rem, 2.4rem)}
+  .badges{display:flex; gap:8px; flex-wrap:wrap}
+  .badge{
+    font-size:.85rem; padding:6px 10px; border-radius:999px; border:1px solid color-mix(in oklab, var(--muted), transparent 60%);
+    background: color-mix(in oklab, var(--card), var(--accent) 6% / 25%);
+  }
+  .layout{
+    display:grid; gap:18px; grid-template-columns: 1fr; margin-block: 12px 32px;
+  }
+  @media (min-width: 980px){
+    .layout{grid-template-columns: 280px 1fr}
+  }
+  .side{
+    position: sticky; top: 84px; align-self:start; display:flex; flex-direction:column; gap:12px
+  }
+  .side .card, .content .card{
+    background: var(--card);
+    border:1px solid color-mix(in oklab, var(--muted), transparent 70%);
+    border-radius: var(--radius); padding:16px; box-shadow: var(--shadow);
+  }
+  .side h3{margin:4px 0 8px}
+  nav a{
+    display:flex; align-items:center; gap:10px; padding:10px 12px; margin:2px 0;
+    border-radius:12px; text-decoration:none; color:var(--text);
+    border:1px solid transparent;
+  }
+  nav a:hover{background: color-mix(in oklab, var(--card), var(--accent) 10% / 18%); border-color: color-mix(in oklab, var(--accent), transparent 70%)}
+  nav a[aria-current="true"]{background: color-mix(in oklab, var(--card), var(--accent) 12% / 25%); border-color: color-mix(in oklab, var(--accent), transparent 50%)}
+  .timeline{
+    position:relative; margin-left: 6px; padding-left: 18px; border-left: 3px dashed color-mix(in oklab, var(--muted), transparent 40%);
+  }
+  .event{
+    position:relative; margin: 14px 0 22px; scroll-margin-top: 90px;
+  }
+  .dot{
+    position:absolute; left:-24px; top:10px; width:14px; height:14px; border-radius:50%;
+    background: radial-gradient(circle at 30% 30%, #fff 0 20%, var(--accent) 35% 100%);
+    border:2px solid color-mix(in oklab, var(--accent), #000 20%);
+    box-shadow: 0 2px 10px color-mix(in oklab, var(--accent), #000 40%);
+  }
+  .year{font-weight: 800; color: var(--accent-2); letter-spacing:.5px}
+  details{
+    border:1px solid color-mix(in oklab, var(--muted), transparent 65%); border-radius: 14px; overflow:clip;
+    background: linear-gradient(180deg, color-mix(in oklab, var(--card), #fff 6%), color-mix(in oklab, var(--card), #000 6%));
+  }
+  summary{
+    list-style:none; cursor:pointer; display:flex; align-items:center; gap:10px; padding:14px 16px; font-weight:700;
+  }
+  summary::-webkit-details-marker{display:none}
+  .pill{font-size:.78rem; border:1px solid color-mix(in oklab, var(--muted), transparent 60%); padding:4px 8px; border-radius:999px}
+  .event-body{padding: 0 16px 12px}
+  .kpi{
+    display:grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap:10px; margin-top:10px
+  }
+  .kpi .k{background: color-mix(in oklab, var(--card), #000 8%); border:1px solid color-mix(in oklab, var(--muted), transparent 65%); border-radius:12px; padding:10px}
+  .k .t{font: 800 12px/1.2 system-ui; color: var(--muted); letter-spacing:.3px; text-transform: uppercase}
+  .k .v{font: 700 18px/1.1 system-ui}
+  .chip{display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; background: color-mix(in oklab, var(--card), var(--accent) 12% / 18%); border:1px solid color-mix(in oklab, var(--accent), transparent 60%)}
+  .progress{
+    position:fixed; inset:0 0 auto 0; height:4px; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transform-origin: 0 50%; transform: scaleX(0); z-index:9999;
+  }
+  .footer{
+    margin-top:24px; padding:16px; border-top:1px solid color-mix(in oklab, var(--muted), transparent 70%);
+    font-size:.95rem; color:var(--muted)
+  }
+  .refs li{margin: 6px 0}
+  .glossary dt{font-weight:800; margin-top:12px}
+  .glossary dd{margin: 4px 0 0 0}
+  .empty{opacity:.8}
+  .skip{position:absolute; left:-9999px; top:auto; width:1px; height:1px; overflow:hidden}
+  .skip:focus{position:fixed; left:12px; top:12px; width:auto; height:auto; z-index:1000; padding:10px 12px; background:#000; color:#fff; border-radius:8px}
+  @media print{
+    header,.progress,.controls,.side{display:none}
+    .hero-card,.card{box-shadow:none; border-color:#999}
+    body{background:#fff; color:#000}
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<div class="progress" aria-hidden="true"></div>
+
+<header>
+  <div class="topbar container" role="banner">
+    <a class="brand" href="#" aria-label="Início">
+      <span class="logo" aria-hidden="true"></span>
+      <span class="app-title">História da Segurança do Trabalho</span>
+    </a>
+    <div class="controls">
+      <label class="search" aria-label="Buscar eventos">
+        <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 0 1 6.32 12.9l4.39 4.39-1.42 1.42-4.39-4.39A8 8 0 1 1 10 2m0 2a6 6 0 1 0 .001 12.001A6 6 0 0 0 10 4"/></svg>
+        <input id="q" type="search" placeholder="Buscar por ano, evento, sigla..." autocomplete="off" />
+      </label>
+      <button class="btn" id="toggleTheme" title="Alternar tema (claro/escuro)" aria-pressed="false">🌗 Tema</button>
+      <button class="btn" id="expandAll" title="Expandir/fechar tudo" aria-pressed="false">⤢ Expandir</button>
+    </div>
+  </div>
+</header>
+
+<main id="conteudo" class="container" role="main">
+  <section class="hero" aria-labelledby="intro-title">
+    <article class="hero-card">
+      <h1 id="intro-title">Do “trabalho sem proteção” ao “trabalho seguro por design”</h1>
+      <p>Explore os marcos globais e brasileiros que moldaram a prevenção de acidentes e doenças, da Antiguidade ao século XXI. Use a busca para filtrar eventos, ative o modo escuro, expanda cartões e navegue pela linha do tempo.</p>
+      <div class="badges" role="list" aria-label="Características">
+        <span class="badge">Linha do tempo</span>
+        <span class="badge">Busca rápida</span>
+        <span class="badge">Acessível por teclado</span>
+        <span class="badge">Responsivo</span>
+      </div>
+    </article>
+  </section>
+
+  <section class="layout" aria-label="Layout com navegação e conteúdo">
+    <aside class="side">
+      <div class="card" aria-labelledby="nav-title">
+        <h3 id="nav-title">Navegação</h3>
+        <nav id="toc" aria-label="Índice">
+          <!-- links gerados por JS -->
+        </nav>
+      </div>
+      <div class="card" aria-labelledby="filtros-title">
+        <h3 id="filtros-title">Filtros rápidos</h3>
+        <div style="display:flex; gap:8px; flex-wrap:wrap">
+          <button class="btn" data-chip="Global">🌍 Global</button>
+          <button class="btn" data-chip="Brasil">🇧🇷 Brasil</button>
+          <button class="btn" data-chip="Regulação">⚖️ Regulação</button>
+          <button class="btn" data-chip="Tecnologia">🧪 Tecnologia</button>
+          <button class="btn" data-chip="Cultura/Movimento">🏛️ Cultura</button>
+        </div>
+      </div>
+      <div class="card" aria-labelledby="gloss-title">
+        <h3 id="gloss-title">Glossário</h3>
+        <dl class="glossary">
+          <dt>OIT</dt><dd>Organização Internacional do Trabalho (ILO).</dd>
+          <dt>NR</dt><dd>Normas Regulamentadoras (Brasil).</dd>
+          <dt>PPRA/PCMSO/PGSS</dt><dd>Programas brasileiros de gestão de riscos e saúde ocupacional (e evolução recente para o PGR/NR-01).</dd>
+          <dt>OSH</dt><dd>Occupational Safety and Health (termo internacional para SST).</dd>
+        </dl>
+      </div>
+    </aside>
+
+    <section class="content">
+      <article class="card">
+        <h2 style="margin:8px 0 14px">Linha do Tempo</h2>
+        <div class="timeline" id="timeline" role="feed" aria-busy="false">
+          
+          <!-- EVENTO 1 -->
+          <div class="event" id="ev-antiguidade" role="article" data-tags="Global Regulação">
+            <span class="dot" aria-hidden="true"></span>
+            <details open>
+              <summary>
+                <span class="year">~1750 a.C.</span>
+                <span>— Códigos e penas por lesões (Código de Hamurábi)</span>
+                <span class="pill">Global</span><span class="pill">Regulação</span>
+              </summary>
+              <div class="event-body">
+                <p>Registros antigos já tratavam de responsabilidades por danos ligados ao trabalho artesanal e à construção, marcando noções embrionárias de responsabilidade e prevenção. <em>(OIT, 2019)</em></p>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 2 -->
+          <div class="event" id="ev-revolucao" role="article" data-tags="Global Cultura/Movimento Regulação">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">séc. XVIII–XIX</span>
+                <span>— Revolução Industrial e a gênese da prevenção moderna</span>
+                <span class="pill">Global</span><span class="pill">Cultura/Movimento</span><span class="pill">Regulação</span>
+              </summary>
+              <div class="event-body">
+                <p>Condições severas em fábricas impulsionaram leis de fábricas, inspeções e a ideia de que riscos devem ser controlados na fonte (ventilação, máquinas com proteções, jornada). <em>(HSE, 2020)</em></p>
+                <div class="kpi">
+                  <div class="k"><div class="t">Princípio</div><div class="v">Controle na fonte</div></div>
+                  <div class="k"><div class="t">Ferramenta</div><div class="v">Inspeção</div></div>
+                  <div class="k"><div class="t">Mudança</div><div class="v">Reforma trabalhista</div></div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 3 -->
+          <div class="event" id="ev-triangle" role="article" data-tags="Global Cultura/Movimento Regulação">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">1911</span>
+                <span>— Incêndio na Triangle Shirtwaist (NY)</span>
+                <span class="pill">Global</span><span class="pill">Cultura/Movimento</span>
+              </summary>
+              <div class="event-body">
+                <p>Desastre com centenas de vítimas consolidou regras de saídas de emergência, rotas desobstruídas e inspeções contra incêndio, influenciando códigos e normas em diversos países. <em>(NFPA, 2011)</em></p>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 4 -->
+          <div class="event" id="ev-oit" role="article" data-tags="Global Regulação">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">1919</span>
+                <span>— Criação da OIT</span>
+                <span class="pill">Global</span><span class="pill">Regulação</span>
+              </summary>
+              <div class="event-body">
+                <p>Fundação da OIT estabelece padrões internacionais e convenções sobre segurança e saúde, trabalho decente e sistemas nacionais de prevenção. <em>(OIT, 2019)</em></p>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 5 -->
+          <div class="event" id="ev-osha" role="article" data-tags="Global Regulação">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">1970</span>
+                <span>— Occupational Safety and Health Act (EUA)</span>
+                <span class="pill">Global</span><span class="pill">Regulação</span>
+              </summary>
+              <div class="event-body">
+                <p>Lei federal norte-americana cria a OSHA e o NIOSH, difundindo o conceito de dever geral de fornecer local de trabalho livre de riscos reconhecidos. <em>(OSHA, 1970)</em></p>
+            </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 6 (BR) -->
+          <div class="event" id="ev-nr" role="article" data-tags="Brasil Regulação">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">1978</span>
+                <span>— Nascimento das NRs no Brasil (Portaria 3.214)</span>
+                <span class="pill">Brasil</span><span class="pill">Regulação</span>
+              </summary>
+              <div class="event-body">
+                <p>A Portaria nº 3.214/1978 consolida as Normas Regulamentadoras (NRs), estruturando obrigações, CIPA, EPIs, máquinas e equipamentos, construção, eletricidade e outros temas. <em>(BRASIL, 1978)</em></p>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 7 (BR) -->
+          <div class="event" id="ev-cipa" role="article" data-tags="Brasil Cultura/Movimento Regulação">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">Déc. 1940–1980</span>
+                <span>— Comissões internas e cultura de prevenção (CIPA/NR-05)</span>
+                <span class="pill">Brasil</span><span class="pill">Cultura/Movimento</span>
+              </summary>
+              <div class="event-body">
+                <p>A institucionalização da CIPA fortalece a participação dos trabalhadores, inspeções internas e investigação de incidentes, pilares para maturidade em gestão de riscos. <em>(BRASIL, 1978)</em></p>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 8 -->
+          <div class="event" id="ev-sgsoh" role="article" data-tags="Global Regulação Tecnologia">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">2001–2018</span>
+                <span>— Sistemas de gestão (OHSAS 18001 → ISO 45001)</span>
+                <span class="pill">Global</span><span class="pill">Regulação</span><span class="pill">Tecnologia</span>
+              </summary>
+              <div class="event-body">
+                <p>Evolução das normas de gestão consolida ciclo PDCA, liderança, consulta e controle operacional baseado em risco, integrando SST à estratégia organizacional. <em>(ISO, 2018)</em></p>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 9 (BR) -->
+          <div class="event" id="ev-pgr" role="article" data-tags="Brasil Regulação Tecnologia">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">2019–2022</span>
+                <span>— Modernização das NRs e foco em Riscos (PGR/NR-01)</span>
+                <span class="pill">Brasil</span><span class="pill">Regulação</span><span class="pill">Tecnologia</span>
+              </summary>
+              <div class="event-body">
+                <p>Revisões das NRs integram o <strong>PGR</strong> como eixo de gestão de riscos ocupacionais, com inventário, plano de ação e integração com saúde ocupacional. <em>(BRASIL, 2019/2022)</em></p>
+              </div>
+            </details>
+          </div>
+
+          <!-- EVENTO 10 -->
+          <div class="event" id="ev-futuro" role="article" data-tags="Global Tecnologia Cultura/Movimento">
+            <span class="dot" aria-hidden="true"></span>
+            <details>
+              <summary>
+                <span class="year">Presente e Futuro</span>
+                <span>— “Safety by design”: dados, sensores e trabalho digno</span>
+                <span class="pill">Global</span><span class="pill">Tecnologia</span>
+              </summary>
+              <div class="event-body">
+                <p>Digitalização, sensores vestíveis, análise preditiva e ergonomia integrada ampliam a prevenção e a participação social, com foco em clima de segurança e direitos fundamentais no trabalho. <em>(OIT, 2022; ISO, 2018)</em></p>
+                <div class="kpi">
+                  <div class="k"><div class="t">Tendência</div><div class="v">Dados & IA</div></div>
+                  <div class="k"><div class="t">Ênfase</div><div class="v">Fatores Humanos</div></div>
+                  <div class="k"><div class="t">Meta</div><div class="v">Zero dano realista</div></div>
+                </div>
+              </div>
+            </details>
+          </div>
+
+          <!-- Linha de separação visual -->
+          <div class="event empty" aria-hidden="true">
+            <span class="dot"></span>
+            <div style="padding:6px 0 0 0; color:var(--muted)">— fim da linha do tempo —</div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card" id="referencias">
+        <h2>Referências (seleção)</h2>
+        <ul class="refs">
+          <li><strong>OIT</strong> (2019, 2022). Relatórios e convenções sobre SST e trabalho decente. Organização Internacional do Trabalho.</li>
+          <li><strong>OSHA</strong> (1970). Occupational Safety and Health Act. Occupational Safety and Health Administration (EUA).</li>
+          <li><strong>HSE</strong> (2020). History of factory legislation and health and safety. Health and Safety Executive (Reino Unido).</li>
+          <li><strong>NFPA</strong> (2011). Triangle Shirtwaist Factory Fire — impacto em códigos de incêndio. National Fire Protection Association.</li>
+          <li><strong>ISO</strong> (2018). ISO 45001:2018 — Sistemas de gestão de SST — Requisitos com orientação para uso. International Organization for Standardization.</li>
+          <li><strong>BRASIL</strong> (1978, 2019–2022). Portaria nº 3.214/1978 (NRs) e revisões posteriores, especialmente NR-01 (PGR). Ministério do Trabalho/ME.</li>
+        </ul>
+        <p style="margin-top:10px; color:var(--muted)">Observação: esta é uma síntese didática. Para trabalhos acadêmicos, complemente com legislação, normas técnicas e estatísticas oficiais atualizadas.</p>
+      </article>
+    </section>
+  </section>
+</main>
+
+<footer class="container footer" role="contentinfo">
+  <div>© <span id="y"></span> — App em arquivo único. Navegue com TAB, use ↑/↓ para ir entre eventos e Enter para abrir/fechar.</div>
+</footer>
+
+<script>
+(() => {
+  const $ = (sel, el=document) => el.querySelector(sel);
+  const $$ = (sel, el=document) => Array.from(el.querySelectorAll(sel));
+
+  // Ano no rodapé
+  $('#y').textContent = new Date().getFullYear();
+
+  // Progresso de leitura
+  const prog = $('.progress');
+  const onScroll = () => {
+    const h = document.documentElement;
+    const sc = h.scrollTop, max = h.scrollHeight - h.clientHeight;
+    const p = max ? sc / max : 0;
+    prog.style.transform = `scaleX(${p})`;
+  }
+  document.addEventListener('scroll', onScroll, {passive:true}); onScroll();
+
+  // Tema claro/escuro
+  const root = document.documentElement;
+  const btnTheme = $('#toggleTheme');
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme) root.setAttribute('data-theme', savedTheme);
+  btnTheme.addEventListener('click', () => {
+    const cur = root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark':'light');
+    const next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
+    btnTheme.setAttribute('aria-pressed', String(next==='dark'));
+  });
+
+  // Expandir/Recolher tudo
+  const btnExpand = $('#expandAll');
+  btnExpand.addEventListener('click', () => {
+    const details = $$('details');
+    const expand = !details.every(d => d.open);
+    details.forEach(d => d.open = expand);
+    btnExpand.textContent = expand ? '⤡ Recolher' : '⤢ Expandir';
+    btnExpand.setAttribute('aria-pressed', String(expand));
+  });
+
+  // TOC dinâmico
+  const timeline = $('#timeline');
+  const events = $$('.event', timeline);
+  const toc = $('#toc');
+  events.forEach(ev => {
+    const sum = $('summary', ev);
+    const id = ev.id;
+    const a = document.createElement('a');
+    a.href = '#'+id;
+    a.textContent = sum.textContent.replace(/\s+/g,' ').trim();
+    toc.appendChild(a);
+  });
+
+  // Observa seção visível para destacar no TOC
+  const io = new IntersectionObserver((entries)=>{
+    entries.forEach(e=>{
+      if(e.isIntersecting){
+        const id = e.target.id;
+        $$('#toc a').forEach(a=>a.setAttribute('aria-current', a.getAttribute('href')==='#'+id ? 'true':'false'));
+      }
+    })
+  },{rootMargin:'-40% 0% -55% 0%', threshold:0});
+  events.forEach(ev=>io.observe(ev));
+
+  // Busca simples (filtro por texto e tags)
+  const q = $('#q');
+  const highlight = (node, term) => {
+    // remove marcações anteriores
+    $$('mark[data-h]', node).forEach(m=>{
+      const t = document.createTextNode(m.textContent);
+      m.replaceWith(t);
+    });
+    if(!term) return;
+    const rx = new RegExp(`(${term.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`,'ig');
+    const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, null);
+    const nodes = [];
+    while(walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach(tn=>{
+      if(!tn.parentElement) return;
+      const txt = tn.nodeValue;
+      if(!txt) return;
+      if(rx.test(txt)){
+        const frag = document.createDocumentFragment();
+        txt.split(rx).forEach(part=>{
+          if(part.toLowerCase()===term.toLowerCase()){
+            const m = document.createElement('mark');
+            m.dataset.h = '1';
+            m.textContent = part;
+            frag.appendChild(m);
+          } else {
+            frag.appendChild(document.createTextNode(part));
+          }
+        });
+        tn.replaceWith(frag);
+      }
+    });
+  }
+  const applyFilter = () => {
+    const term = q.value.trim();
+    events.forEach(ev=>{
+      const txt = ev.textContent.toLowerCase();
+      ev.style.display = term ? (txt.includes(term.toLowerCase()) ? '' : 'none') : '';
+      highlight(ev, term);
+    });
+  }
+  q.addEventListener('input', applyFilter);
+
+  // Filtros por chip (tags)
+  $$('[data-chip]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const tag = btn.getAttribute('data-chip');
+      const active = btn.getAttribute('aria-pressed') === 'true';
+      // toggle estado
+      btn.setAttribute('aria-pressed', String(!active));
+      btn.style.outline = active ? '' : '2px solid var(--accent)';
+      // aplicar filtro combinando chips ativos + termo
+      const activeTags = $$('[data-chip][aria-pressed="true"]').map(b=>b.getAttribute('data-chip'));
+      events.forEach(ev=>{
+        const has = (ev.getAttribute('data-tags')||'').split(/\s+/);
+        const matchesTags = activeTags.length ? activeTags.every(t=>has.includes(t)) : true;
+        const term = q.value.trim().toLowerCase();
+        const matchesTerm = term ? ev.textContent.toLowerCase().includes(term) : true;
+        ev.style.display = (matchesTags && matchesTerm) ? '' : 'none';
+      });
+    })
+  });
+
+  // Acessibilidade por teclado: ↑/↓ navegam eventos; Enter abre/fecha
+  let idx = 0;
+  const focusEvent = (i) => {
+    const vis = events.filter(ev => ev.style.display !== 'none');
+    if(!vis.length) return;
+    idx = (i+vis.length)%vis.length;
+    const el = vis[idx];
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    const sum = $('summary', el); sum.focus({preventScroll:true});
+  }
+  document.addEventListener('keydown', (e)=>{
+    if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+    if(e.key==='ArrowDown'){ e.preventDefault(); focusEvent(idx+1) }
+    if(e.key==='ArrowUp'){ e.preventDefault(); focusEvent(idx-1) }
+    if(e.key==='Enter'){ 
+      const el = events.filter(ev => ev.style.display !== 'none')[idx];
+      if(!el) return;
+      const d = $('details', el); d.open = !d.open;
+    }
+  });
+
+  // Construir links curtos do TOC (melhor texto)
+  $$('#toc a').forEach(a=>{
+    a.textContent = a.textContent.replace(/—/,'—').replace(/\s{2,}/g,' ');
+  });
+
+})();
+</script>
+</body>
+</html>
